@@ -555,6 +555,12 @@
                     <div id="dash-active-chips" class="hidden md:flex flex-wrap items-center gap-1.5"></div>
                 </div>
             </div>
+
+            <!-- Cloud-Sync / Anmelden Button oben rechts -->
+            <button type="button" id="topbar-auth-btn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-tv-card hover:bg-tv-hover border border-tv-border text-xs font-bold text-txt-secondary hover:text-white flex items-center gap-1.5 transition-colors shrink-0">
+                <span id="topbar-auth-dot" class="w-2 h-2 rounded-full bg-txt-muted"></span>
+                <span id="topbar-auth-label" class="hidden sm:inline">Anmelden</span>
+            </button>
         </header>
 
         <!-- Views Container -->
@@ -1379,12 +1385,26 @@
                         <h2 class="text-base font-extrabold text-white">Trade Analytics</h2>
                         <span id="an-count-badge" class="px-2 py-0.5 rounded-lg bg-tv-card border border-tv-border text-[10px] font-bold text-txt-secondary">0 Trades</span>
                     </div>
-                    <select id="an-range-filter" onchange="setAnalyticsRange(this.value)" class="px-3 py-1.5 rounded-xl bg-tv-card border border-tv-border text-xs font-bold text-white focus:border-violet-500 focus:outline-none">
-                        <option value="ALL">Alle Zeiträume</option>
-                        <option value="30D">Letzte 30 Tage</option>
-                        <option value="90D">Letzte 90 Tage</option>
-                        <option value="YTD">Dieses Jahr (YTD)</option>
-                    </select>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="runAiAnalysis('trade')" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 text-xs font-extrabold text-white shadow-lg flex items-center gap-1.5 transition-all">
+                            <span>✨ KI-Analyse</span>
+                        </button>
+                        <select id="an-range-filter" onchange="setAnalyticsRange(this.value)" class="px-3 py-1.5 rounded-xl bg-tv-card border border-tv-border text-xs font-bold text-white focus:border-violet-500 focus:outline-none">
+                            <option value="ALL">Alle Zeiträume</option>
+                            <option value="30D">Letzte 30 Tage</option>
+                            <option value="90D">Letzte 90 Tage</option>
+                            <option value="YTD">Dieses Jahr (YTD)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- KI-Analyse Ausgabe (Trade Analytics) -->
+                <div id="ai-analysis-trade-box" class="hidden bg-tv-card border border-violet-500/45 rounded-2xl p-4 space-y-2.5 shadow-xl">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-xs font-extrabold text-violet-200 flex items-center gap-2"><span>✨ KI-Trade-Analyse &amp; Feedback</span></div>
+                        <button type="button" onclick="document.getElementById('ai-analysis-trade-box')?.classList.add('hidden')" class="px-2 py-0.5 rounded-lg bg-tv-bg border border-tv-border text-txt-muted hover:text-white text-xs font-bold">&times;</button>
+                    </div>
+                    <div id="ai-analysis-trade-body" class="text-xs text-txt-secondary leading-relaxed space-y-2"></div>
                 </div>
 
                 <!-- Scorecard Grid -->
@@ -1437,9 +1457,23 @@
 
             <!-- ==================== VIEW 7: MENTAL ANALYTICS ==================== -->
             <section id="view-mental" class="hidden space-y-4 animate-fade text-xs">
-                <div>
-                    <h2 class="text-base font-extrabold text-white">Mental Analytics</h2>
-                    <p class="text-[11px] text-txt-muted">Tiltmeter, Emotions-Matrix &amp; verpasstes Potenzial</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-white">Mental Analytics</h2>
+                        <p class="text-[11px] text-txt-muted">Tiltmeter, Emotions-Matrix &amp; verpasstes Potenzial</p>
+                    </div>
+                    <button type="button" onclick="runAiAnalysis('mental')" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 text-xs font-extrabold text-white shadow-lg flex items-center gap-1.5 transition-all">
+                        <span>✨ KI-Analyse</span>
+                    </button>
+                </div>
+
+                <!-- KI-Analyse Ausgabe (Mental Analytics) -->
+                <div id="ai-analysis-mental-box" class="hidden bg-tv-card border border-violet-500/45 rounded-2xl p-4 space-y-2.5 shadow-xl">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-xs font-extrabold text-violet-200 flex items-center gap-2"><span>✨ KI-Mental-Analyse &amp; Feedback</span></div>
+                        <button type="button" onclick="document.getElementById('ai-analysis-mental-box')?.classList.add('hidden')" class="px-2 py-0.5 rounded-lg bg-tv-bg border border-tv-border text-txt-muted hover:text-white text-xs font-bold">&times;</button>
+                    </div>
+                    <div id="ai-analysis-mental-body" class="text-xs text-txt-secondary leading-relaxed space-y-2"></div>
                 </div>
                 <div id="mental-tilt-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
                 <div id="mn-sec-mid" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
@@ -1485,8 +1519,12 @@
 
                     <!-- JSON Backup -->
                     <div class="bg-tv-card border border-tv-border rounded-2xl p-5 space-y-3">
-                        <h3 class="text-sm font-extrabold text-white">JSON Backup &amp; Sicherung</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-extrabold text-white">JSON Backup &amp; Sicherung</h3>
+                            <span id="backup-countdown-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-extrabold text-emerald-300 tabular-nums">Nächstes Backup in 14 Tagen</span>
+                        </div>
                         <p class="text-txt-secondary leading-relaxed">Sichere alle Accounts, Trades, Einstellungen, Watchlist, Sessions und Strategien als eine Datei oder stelle ein Backup wieder her.</p>
+                        <div id="backup-last-date" class="text-[10px] text-txt-muted">Letztes Backup: Noch keins erstellt</div>
                         <div class="flex flex-wrap gap-2.5 pt-2">
                             <button type="button" onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 border border-violet-500/45 font-bold text-violet-200 transition-colors">Backup exportieren (.json)</button>
                             <label class="px-4 py-2.5 rounded-xl bg-tv-bg hover:bg-tv-hover border border-tv-border font-bold text-white cursor-pointer transition-colors">
@@ -1811,109 +1849,60 @@
         </div>
     </div>
 
-    <div id="zoom-modal" onclick="this.classList.add('hidden')" class="fixed inset-0 z-[65] hidden bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
-        <img id="zoom-img" src="" alt="Chart Zoom" class="max-w-full max-h-[90vh] rounded-xl border border-tv-border shadow-2xl">
-    </div>
-
-    <!-- Modal: Backtest Trade Details (wie im Trade Log) -->
-    <div id="bt-trade-detail-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-        <div class="bg-tv-card border border-tv-border rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="px-4 py-2.5 border-b border-tv-border flex items-center justify-between gap-3">
-                <h3 id="bt-td-title" class="text-sm font-extrabold text-white flex items-center gap-2">Trade Details</h3>
-                <button type="button" onclick="btCloseTradeDetail()" class="p-1 rounded-lg bg-tv-bg text-txt-secondary hover:text-white">&times;</button>
-            </div>
-            <div id="bt-td-body" class="p-3.5 overflow-y-auto space-y-2.5 text-xs"></div>
-        </div>
-    </div>
-
-    <div id="analytics-drill-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-tv-card border border-tv-border rounded-2xl max-w-2xl w-full max-h-[84vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="px-5 py-4 border-b border-tv-border flex items-center justify-between gap-3">
+    <!-- Modal: 14-Tage Backup-Erinnerung -->
+    <div id="backup-reminder-modal" class="fixed inset-0 z-[72] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-tv-card border border-amber-500/50 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-start justify-between gap-2">
                 <div>
-                    <h3 id="an-drill-title" class="text-sm font-extrabold text-white">Trades</h3>
-                    <p id="an-drill-sub" class="text-[11px] text-txt-muted"></p>
+                    <h3 class="text-sm font-extrabold text-amber-300">Backup fällig (14-Tage-Rhythmus)</h3>
+                    <p id="backup-reminder-msg" class="text-xs text-txt-secondary mt-1">Es ist Zeit für dein regelmäßiges JSON-Backup, damit deine Trades, Screenshots &amp; Backtests dauerhaft sicher sind.</p>
                 </div>
-                <button type="button" onclick="closeAnalyticsDrill()" class="p-1.5 rounded-lg bg-tv-bg text-txt-secondary hover:text-white">&times;</button>
+                <button type="button" onclick="closeBackupReminderModal()" class="text-txt-muted hover:text-white text-lg leading-none">&times;</button>
             </div>
-            <div id="an-drill-body" class="p-4 overflow-y-auto space-y-2 text-xs"></div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeBackupReminderModal()" class="px-3.5 py-2 rounded-xl bg-tv-bg hover:bg-tv-hover border border-tv-border text-xs font-semibold text-white">Später</button>
+                <button type="button" onclick="closeBackupReminderModal(); exportBackupJSON();" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 text-xs font-extrabold text-white">Jetzt Backup exportieren</button>
+            </div>
         </div>
     </div>
 
-    <div id="toast-box" class="fixed bottom-5 right-5 z-[70] hidden px-4 py-2.5 rounded-xl border text-xs font-bold shadow-2xl"></div>
-    <div id="drafts-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-tv-card border border-tv-border rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="px-5 py-4 border-b border-tv-border flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-white">Gespeicherte Entwürfe</h3>
-                <button type="button" onclick="closeDraftsModal()" class="p-1.5 rounded-lg bg-tv-bg text-txt-secondary hover:text-white">&times;</button>
-            </div>
-            <div id="drafts-modal-body" class="p-4 overflow-y-auto space-y-2 text-xs"></div>
-        </div>
-    </div>
-
-    <!-- TradingView Chart Settings Modal -->
-    <div id="bt-settings-modal" class="fixed inset-0 z-[65] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-        <div class="bg-[#131722] border border-[#2a2e39] rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl text-xs text-[#d1d4dc]">
-            <div class="px-5 py-3.5 border-b border-[#2a2e39] flex items-center justify-between shrink-0">
-                <h3 class="text-base font-extrabold text-white">Settings</h3>
-                <button type="button" onclick="btCloseSettingsModal()" class="text-[#787b86] hover:text-white text-xl leading-none">&times;</button>
-            </div>
-            <div class="flex-1 flex flex-col sm:flex-row min-h-0 overflow-hidden">
-                <div class="sm:w-44 border-b sm:border-b-0 sm:border-r border-[#2a2e39] p-2.5 flex sm:flex-col gap-1 overflow-x-auto shrink-0 bg-[#0e1118]">
-                    <button type="button" data-btstab="symbol" onclick="btSetSettingsTab('symbol')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-bold bg-[#2962ff]/20 border border-[#2962ff] text-white whitespace-nowrap">Symbol</button>
-                    <button type="button" data-btstab="status" onclick="btSetSettingsTab('status')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-semibold text-[#787b86] hover:text-white hover:bg-[#1e222d] border border-transparent whitespace-nowrap">Status line</button>
-                    <button type="button" data-btstab="scales" onclick="btSetSettingsTab('scales')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-semibold text-[#787b86] hover:text-white hover:bg-[#1e222d] border border-transparent whitespace-nowrap">Scales and lines</button>
-                    <button type="button" data-btstab="canvas" onclick="btSetSettingsTab('canvas')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-semibold text-[#787b86] hover:text-white hover:bg-[#1e222d] border border-transparent whitespace-nowrap">Canvas</button>
-                    <button type="button" data-btstab="trading" onclick="btSetSettingsTab('trading')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-semibold text-[#787b86] hover:text-white hover:bg-[#1e222d] border border-transparent whitespace-nowrap">Trading</button>
-                    <button type="button" data-btstab="alerts" onclick="btSetSettingsTab('alerts')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-semibold text-[#787b86] hover:text-white hover:bg-[#1e222d] border border-transparent whitespace-nowrap">Alerts</button>
-                    <button type="button" data-btstab="events" onclick="btSetSettingsTab('events')" class="bt-stab-btn text-left px-3 py-2 rounded-lg font-semibold text-[#787b86] hover:text-white hover:bg-[#1e222d] border border-transparent whitespace-nowrap">Events</button>
+    <!-- Modal: Cloud-Sync Login / Registrieren -->
+    <div id="auth-modal" class="fixed inset-0 z-[74] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAuthModal()">
+        <div class="bg-tv-card border border-tv-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl text-xs">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-extrabold text-white">Cloud-Sync (Handy, Laptop &amp; PC)</h3>
+                    <p class="text-[11px] text-txt-muted mt-0.5">Synchronisiert deine Trades, Accounts, Backtests &amp; Einstellungen automatisch über alle Geräte.</p>
                 </div>
-                <div class="flex-1 overflow-y-auto p-5 space-y-4">
-                    <!-- SYMBOL -->
-                    <div id="bt-spanel-symbol" class="bt-spanel space-y-4">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-[#787b86]">Candles</div>
-                        <div class="flex items-center justify-between"><span>Body (Bear / Bull)</span><div class="flex items-center gap-2"><input id="bts-bear-body" type="color" value="#e1e3ea" class="w-8 h-7 rounded bg-transparent cursor-pointer"><input id="bts-bull-body" type="color" value="#2962ff" class="w-8 h-7 rounded bg-transparent cursor-pointer"></div></div>
-                        <div class="flex items-center justify-between"><span>Wick (Bear / Bull)</span><div class="flex items-center gap-2"><input id="bts-bear-wick" type="color" value="#e1e3ea" class="w-8 h-7 rounded bg-transparent cursor-pointer"><input id="bts-bull-wick" type="color" value="#2962ff" class="w-8 h-7 rounded bg-transparent cursor-pointer"></div></div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-[#787b86] pt-2 border-t border-[#2a2e39]">Data modification</div>
-                        <div class="flex items-center justify-between"><span>Precision</span><select id="bts-precision" class="px-3 py-1.5 rounded-lg bg-[#0e1118] border border-[#2a2e39] text-white"><option value="default">Default</option><option value="4">0.0001</option><option value="5">0.00001</option></select></div>
-                    </div>
-                    <!-- STATUS LINE -->
-                    <div id="bt-spanel-status" class="bt-spanel hidden space-y-3">
-                        <label class="flex items-center justify-between cursor-pointer"><span>OHLC Chart values</span><input id="bts-st-ohlc" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Symbol title</span><input id="bts-st-title" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Indicator titles</span><input id="bts-st-ind" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                    </div>
-                    <!-- SCALES AND LINES -->
-                    <div id="bt-spanel-scales" class="bt-spanel hidden space-y-3">
-                        <label class="flex items-center justify-between cursor-pointer"><span>No overlapping labels</span><input id="bts-sc-overlap" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Countdown to bar close</span><input id="bts-sc-countdown" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <div class="flex items-center justify-between"><span>Scales text color</span><input id="bts-sc-textcolor" type="color" value="#787b86" class="w-8 h-7 rounded bg-transparent cursor-pointer"></div>
-                    </div>
-                    <!-- CANVAS -->
-                    <div id="bt-spanel-canvas" class="bt-spanel hidden space-y-3">
-                        <div class="flex items-center justify-between"><span>Background</span><input id="bts-cv-bg" type="color" value="#0c0e14" class="w-8 h-7 rounded bg-transparent cursor-pointer"></div>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Vertical grid lines</span><input id="bts-cv-vgrid" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Horizontal grid lines</span><input id="bts-cv-hgrid" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Watermark</span><input id="bts-cv-watermark" type="checkbox" class="w-4 h-4 accent-[#2962ff]"></label>
-                    </div>
-                    <!-- TRADING -->
-                    <div id="bt-spanel-trading" class="bt-spanel hidden space-y-3">
-                        <label class="flex items-center justify-between cursor-pointer"><span>Positions and orders on chart</span><input id="bts-tr-pos" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Execution sound</span><input id="bts-tr-sound" type="checkbox" class="w-4 h-4 accent-[#2962ff]"></label>
-                    </div>
-                    <!-- ALERTS -->
-                    <div id="bt-spanel-alerts" class="bt-spanel hidden space-y-3">
-                        <label class="flex items-center justify-between cursor-pointer"><span>Alert lines</span><input id="bts-al-lines" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                    </div>
-                    <!-- EVENTS -->
-                    <div id="bt-spanel-events" class="bt-spanel hidden space-y-3">
-                        <label class="flex items-center justify-between cursor-pointer"><span>Session breaks</span><input id="bts-ev-session" type="checkbox" class="w-4 h-4 accent-[#2962ff]"></label>
-                        <label class="flex items-center justify-between cursor-pointer"><span>Economic events</span><input id="bts-ev-econ" type="checkbox" checked class="w-4 h-4 accent-[#2962ff]"></label>
-                    </div>
+                <button type="button" onclick="closeAuthModal()" class="text-txt-muted hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div>
+                <span id="fb-sync-badge" class="inline-flex px-2.5 py-1 rounded-lg bg-tv-bg border border-tv-border text-[10px] font-bold text-txt-muted">Nicht verbunden</span>
+            </div>
+            <div id="fb-auth-logged-out" class="space-y-2.5">
+                <input id="fb-email" type="email" autocomplete="email" placeholder="E-Mail-Adresse" class="w-full px-3.5 py-2.5 rounded-xl bg-tv-bg border border-tv-border text-white text-xs focus:border-violet-500 focus:outline-none">
+                <div class="relative">
+                    <input id="fb-password" type="password" autocomplete="current-password" placeholder="Passwort (min. 6 Zeichen)" onkeydown="if(event.key==='Enter'){event.preventDefault();fbLogin();}" class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-tv-bg border border-tv-border text-white text-xs focus:border-violet-500 focus:outline-none">
+                    <button type="button" id="fb-pw-toggle" onclick="toggleFbPasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-txt-muted hover:text-white transition-colors" title="Passwort anzeigen/verstecken" aria-label="Passwort anzeigen/verstecken">
+                        <svg id="fb-pw-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg id="fb-pw-eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    </button>
+                </div>
+                <div id="fb-auth-error" class="hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/45 text-rose-300 text-[11px] font-bold"></div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="fbLogin()" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition-colors">Einloggen</button>
+                    <button type="button" onclick="fbRegister()" class="px-4 py-2.5 rounded-xl bg-tv-bg hover:bg-tv-hover border border-tv-border text-white font-bold text-xs transition-colors">Neu registrieren</button>
                 </div>
             </div>
-            <div class="px-5 py-3 border-t border-[#2a2e39] bg-[#0e1118] flex items-center justify-end gap-2 shrink-0">
-                <button type="button" onclick="btCloseSettingsModal()" class="px-4 py-1.5 rounded-lg border border-[#2a2e39] text-[#d1d4dc] hover:text-white font-bold">Cancel</button>
-                <button type="button" onclick="btSaveChartSettings()" class="px-5 py-1.5 rounded-lg bg-white text-[#131722] hover:bg-gray-200 font-extrabold">Ok</button>
+            <div id="fb-auth-logged-in" class="hidden space-y-3">
+                <div class="p-3 rounded-xl bg-tv-bg border border-tv-border text-xs text-txt-secondary">
+                    Eingeloggt als: <strong id="fb-user-email" class="text-white">–</strong>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="fbPushState()" class="flex-1 px-3.5 py-2 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 border border-violet-500/45 text-violet-200 font-bold text-xs">Hochladen (Sync)</button>
+                    <button type="button" onclick="fbPullState()" class="flex-1 px-3.5 py-2 rounded-xl bg-tv-bg hover:bg-tv-hover border border-tv-border text-white font-bold text-xs">Laden</button>
+                    <button type="button" onclick="fbLogout()" class="w-full px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 text-rose-300 font-bold text-xs">Ausloggen</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2405,6 +2394,10 @@
         let econUsingSaved = false;
         let econFilterOpen = false;
         let econStarredEvents = [];
+        const BACKUP_INTERVAL_DAYS = 14;
+        const BACKUP_TS_KEY = 'tomedge_last_backup_ts_v1';
+        let lastBackupTs = Number(localStorage.getItem(BACKUP_TS_KEY) || 0);
+        let backupReminderDismissed = false;
         function getCurrSym() {
             return appCurrency === 'EUR' ? '€' : '$';
         }
@@ -2580,7 +2573,12 @@
         }
 
         function showToast(msg, type = 'info') {
-            const el = document.getElementById('toast-box');
+            let el = document.getElementById('toast-box');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast-box';
+                document.body.appendChild(el);
+            }
             const cls = type === 'success'
                 ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
                 : (type === 'error' ? 'bg-rose-950/95 border-rose-500/50 text-rose-200' : 'bg-tv-card border-violet-500/50 text-violet-100');
@@ -3010,6 +3008,7 @@
                 if (v === 'mental') renderMental();
                 if (v === 'strategylab') runMonteCarlo();
                 if (v === 'settings') renderSettings();
+                if (v === 'data') updateBackupCountdownUI();
                 updateSidebarStats();
             } catch (err) {
                 console.error('Render error in view', v, err);
@@ -5699,6 +5698,132 @@
             }).join('') : '<div class="col-span-full py-6 text-center text-txt-muted">Keine passenden Mental-Notizen gefunden.</div>';
         };
 
+        // ==================== KI-ANALYSE (TRADE & MENTAL ANALYTICS) ====================
+        function formatAiMarkdown(text) {
+            const safe = escHtml(text || '');
+            return safe
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-bold">$1</strong>')
+                .replace(/^###\s+(.+)$/gm, '<div class="text-xs font-extrabold text-violet-300 pt-2">$1</div>')
+                .replace(/^##\s+(.+)$/gm, '<div class="text-sm font-extrabold text-white pt-2">$1</div>')
+                .replace(/^[-•]\s+(.+)$/gm, '<div class="pl-3 relative before:content-[\'•\'] before:absolute before:left-0 before:text-violet-400">$1</div>')
+                .replace(/\n{2,}/g, '<div class="h-1.5"></div>')
+                .replace(/\n/g, '<br>');
+        }
+
+        async function callGeminiWithBackoff(payload, retries = 3) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (txt) return txt;
+                    throw new Error('Leere Antwort');
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+            }
+        }
+
+        window.runAiAnalysis = async function (mode = 'trade') {
+            const isMental = mode === 'mental';
+            const box = document.getElementById(isMental ? 'ai-analysis-mental-box' : 'ai-analysis-trade-box');
+            const body = document.getElementById(isMental ? 'ai-analysis-mental-body' : 'ai-analysis-trade-body');
+            if (!box || !body) return;
+
+            box.classList.remove('hidden');
+            body.innerHTML = `<div class="flex items-center gap-2.5 py-2 text-violet-200 font-semibold"><span class="w-4 h-4 rounded-full border-2 border-violet-400 border-t-transparent animate-spin inline-block"></span><span>Analysiere deine ${isMental ? 'Mental-' : 'Trade-'}Daten...</span></div>`;
+
+            const closed = isMental
+                ? trades.filter(t => ['WIN', 'LOSS', 'BE'].includes(t.status))
+                : getFilteredAnalyticsClosedTrades();
+
+            if (!closed.length) {
+                body.innerHTML = '<div class="text-amber-300 font-semibold">Noch keine geschlossenen Trades vorhanden, die ausgewertet werden können.</div>';
+                return;
+            }
+
+            let systemPrompt = '';
+            let userPrompt = '';
+
+            if (!isMental) {
+                const r = computeRatios(closed);
+                const byGrade = ['A+','A','B','C'].map(g => {
+                    const l = closed.filter(t => computeSetupScore(t).grade === g);
+                    const sum = l.reduce((s, t) => s + (Number(t.realizedR) || 0), 0);
+                    return `${g}: ${l.length} Trades, ${fmtR(sum)}`;
+                }).join(' | ');
+                const byAsset = {};
+                const bySess = {};
+                const bySetup = {};
+                closed.forEach(t => {
+                    byAsset[t.asset] = (byAsset[t.asset] || 0) + (Number(t.realizedR) || 0);
+                    const s = detectSession(t.openTime);
+                    bySess[s] = (bySess[s] || 0) + (Number(t.realizedR) || 0);
+                    const st = (VARIANTS[t.variant] || VARIANTS.PRO_CE).title;
+                    bySetup[st] = (bySetup[st] || 0) + (Number(t.realizedR) || 0);
+                });
+                const fmtMap = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${fmtR(v)}`).join(', ');
+                const longs = closed.filter(t => t.direction === 'LONG');
+                const shorts = closed.filter(t => t.direction === 'SHORT');
+
+                systemPrompt = 'Du bist ein ehrlicher, analytischer Trading-Coach. Antworte auf Deutsch, klar, direkt und kompakt mit genau 3 Abschnitten: **✅ Was läuft gut**, **⚠️ Kritik & was läuft schlecht**, **🎯 Konkrete nächste Schritte**. Keine Floskeln.';
+                userPrompt = `Analysiere meine Trade-Analytics-Daten (${analyticsRange}):
+- Trades: ${closed.length} (Wins: ${r.wins}, Losses: ${r.losses}, BE: ${r.bes})
+- Winrate (ohne BE): ${r.winrateNoBe.toFixed(1)}%
+- Net R: ${fmtR(r.netR)} | Net PnL: ${fmtEur(r.netEur)} | Profit Factor: ${r.pf.toFixed(2)} | Max DD: -${r.maxDdR.toFixed(2)} R
+- Long: ${longs.length} (${fmtR(longs.reduce((s, t) => s + (Number(t.realizedR) || 0), 0))}) | Short: ${shorts.length} (${fmtR(shorts.reduce((s, t) => s + (Number(t.realizedR) || 0), 0))})
+- Scorecard Grades: ${byGrade}
+- Assets: ${fmtMap(byAsset)}
+- Sessions: ${fmtMap(bySess)}
+- Setups: ${fmtMap(bySetup)}`;
+            } else {
+                const tiltMap = { green: { c: 0, r: 0 }, yellow: { c: 0, r: 0 }, red: { c: 0, r: 0 } };
+                const emMap = {};
+                closed.forEach(t => {
+                    const st = computeTradeTilt(t).state;
+                    tiltMap[st].c++;
+                    tiltMap[st].r += Number(t.realizedR) || 0;
+                    (t.mentalJournal?.emotions || []).forEach(em => {
+                        if (!emMap[em]) emMap[em] = { c: 0, r: 0 };
+                        emMap[em].c++;
+                        emMap[em].r += Number(t.realizedR) || 0;
+                    });
+                });
+                const missed = trades.filter(t => t.status === 'MISSED');
+                const missedR = missed.reduce((s, t) => s + (Number(t.realizedR) || 0), 0);
+                const emTxt = Object.entries(emMap).sort((a, b) => b[1].c - a[1].c).map(([k, v]) => `${k}: ${v.c}x (${fmtR(v.r)})`).join(', ');
+                const notesSample = trades.map(t => (t.mentalJournal?.mentalLearnings || '').trim()).filter(Boolean).slice(-6).join(' | ');
+
+                systemPrompt = 'Du bist ein erfahrener Trading-Psychologe. Antworte auf Deutsch, klar, direkt und kompakt mit genau 3 Abschnitten: **✅ Mentale Stärken**, **⚠️ Kritik & Muster (Tilt/Emotionen)**, **🎯 Konkrete nächste Schritte**. Keine Floskeln.';
+                userPrompt = `Analysiere meine Mental-Analytics-Daten:
+- Trades: ${closed.length}
+- Tiltmeter Grün (Fokus): ${tiltMap.green.c} Trades (${fmtR(tiltMap.green.r)})
+- Tiltmeter Gelb (Achtung): ${tiltMap.yellow.c} Trades (${fmtR(tiltMap.yellow.r)})
+- Tiltmeter Rot (Tilt): ${tiltMap.red.c} Trades (${fmtR(tiltMap.red.r)})
+- Emotionen: ${emTxt || 'Keine'}
+- Verpasste Trades (Missed): ${missed.length} (${fmtR(missedR)})
+- Letzte Mental-Notizen: ${notesSample || 'Keine'}`;
+            }
+
+            try {
+                const text = await callGeminiWithBackoff({
+                    contents: [{ parts: [{ text: userPrompt }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                });
+                body.innerHTML = formatAiMarkdown(text);
+            } catch (err) {
+                body.innerHTML = '<div class="text-rose-300 font-semibold">Die KI-Analyse konnte gerade nicht abgerufen werden. Bitte versuche es gleich noch einmal.</div>';
+            }
+        };
+
         // ==================== VIEW 9: MT5 IMPORT & DATA ====================
         function parseMt5Workbook(file) {
             return new Promise((resolve, reject) => {
@@ -5799,20 +5924,141 @@
             const active = accounts.find(a => a.id === activeAccountId);
             if (active) { active.trades = trades; active.drafts = drafts; active.balance = dashAccountSize; }
             const blob = new Blob([JSON.stringify({
-                accounts, activeAccountId, appTheme, customAccentHex, scorecardConfig, showBalance,
+                accounts, activeAccountId, appTheme, appCurrency, customAccentHex, savedAccentColors, scorecardConfig, showBalance,
+                interactiveBg, bgMouseReact, bgMouseStrength, bgStyle, hiddenNav,
                 trades, drafts, dashAccountSize,
                 allAssets: ALL_ASSETS, customSessions, sessionDstOffset,
                 econData, econSyncUrl, econSavedFilter, econStarredEvents, econTzOffset,
                 customVariants: VARIANTS, mentalPillOpts: MENTAL_PILL_OPTS,
                 customStatOpts: CUSTOM_STAT_OPTS, journalPillOpts: JOURNAL_PILL_OPTS,
                 biasOpts: BIAS_OPTS, sectionLabels: SECTION_LABELS,
-                chartSlotLabels: CHART_SLOTS.map(s => s.label)
+                chartSlotLabels: CHART_SLOTS.map(s => s.label),
+                btSessions
             }, null, 2)], { type: 'application/json' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = `tomedge_backup_${todayISO()}.json`;
             a.click();
-            showToast('Vollständiges JSON Backup exportiert!', 'success');
+            lastBackupTs = Date.now();
+            try { localStorage.setItem(BACKUP_TS_KEY, String(lastBackupTs)); } catch (err) {}
+            backupReminderDismissed = false;
+            updateBackupCountdownUI();
+            showToast('Vollständiges JSON Backup exportiert! Countdown auf 14 Tage zurückgesetzt.', 'success');
+        };
+
+        window.closeBackupReminderModal = function () {
+            backupReminderDismissed = true;
+            document.getElementById('backup-reminder-modal')?.classList.add('hidden');
+        };
+
+        window.updateBackupCountdownUI = function () {
+            const badge = document.getElementById('backup-countdown-badge');
+            const lastEl = document.getElementById('backup-last-date');
+            const modal = document.getElementById('backup-reminder-modal');
+            const intervalMs = BACKUP_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+            const now = Date.now();
+
+            if (!lastBackupTs || lastBackupTs <= 0) {
+                if (badge) {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-[10px] font-extrabold text-amber-300 tabular-nums';
+                    badge.textContent = 'Backup empfohlen (noch keins)';
+                }
+                if (lastEl) lastEl.textContent = 'Letztes Backup: Noch keins erstellt';
+                return;
+            }
+
+            const lastDateStr = new Date(lastBackupTs).toLocaleDateString('de-DE');
+            if (lastEl) lastEl.textContent = `Letztes Backup: ${lastDateStr}`;
+
+            const elapsedMs = Math.max(0, now - lastBackupTs);
+            const remainingMs = intervalMs - elapsedMs;
+            const daysLeft = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+
+            if (badge) {
+                if (daysLeft <= 0) {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/50 text-[10px] font-extrabold text-amber-300 tabular-nums';
+                    badge.textContent = 'Backup fällig!';
+                } else {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-extrabold text-emerald-300 tabular-nums';
+                    badge.textContent = `Nächstes Backup in ${daysLeft} ${daysLeft === 1 ? 'Tag' : 'Tagen'}`;
+                }
+            }
+
+            if (modal && daysLeft <= 0 && !backupReminderDismissed) {
+                modal.classList.remove('hidden');
+            }
+        };
+
+        window.openAuthModal = function () {
+            document.getElementById('fb-auth-error')?.classList.add('hidden');
+            document.getElementById('auth-modal')?.classList.remove('hidden');
+            setTimeout(() => {
+                const emailEl = document.getElementById('fb-email');
+                if (emailEl && !emailEl.offsetParent === false) emailEl.focus();
+            }, 60);
+        };
+
+        window.closeAuthModal = function () {
+            document.getElementById('auth-modal')?.classList.add('hidden');
+        };
+        function setFbAuthError(msg) {
+            const el = document.getElementById('fb-auth-error');
+            if (!el) return;
+            if (!msg) {
+                el.textContent = '';
+                el.classList.add('hidden');
+            } else {
+                el.textContent = msg;
+                el.classList.remove('hidden');
+            }
+        }
+
+        function mapFbAuthError(err) {
+            const code = err?.code || '';
+            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                return 'E-Mail oder Passwort ist falsch. Bitte überprüfe deine Eingaben.';
+            }
+            if (code === 'auth/invalid-email') return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+            if (code === 'auth/email-already-in-use') return 'Diese E-Mail ist bereits registriert. Bitte einloggen.';
+            if (code === 'auth/weak-password') return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
+            if (code === 'auth/too-many-requests') return 'Zu viele Fehlversuche. Bitte warte kurz und versuche es erneut.';
+            return 'Fehler: ' + (err?.message || err);
+        }
+
+        document.getElementById('fb-email')?.addEventListener('input', () => setFbAuthError(''));
+        document.getElementById('fb-password')?.addEventListener('input', () => setFbAuthError(''));
+
+        window.fbLogin = async function () {
+            const email = (document.getElementById('fb-email')?.value || '').trim();
+            const pw = document.getElementById('fb-password')?.value || '';
+            setFbAuthError('');
+            if (!email || !pw) { setFbAuthError('Bitte E-Mail und Passwort eingeben.'); return; }
+            try {
+                await signInWithEmailAndPassword(fbAuth, email, pw);
+                showToast('Erfolgreich eingeloggt!', 'success');
+                closeAuthModal();
+            } catch (err) {
+                const msg = mapFbAuthError(err);
+                setFbAuthError(msg);
+                showToast(msg, 'error');
+            }
+        };
+
+        window.fbRegister = async function () {
+            const email = (document.getElementById('fb-email')?.value || '').trim();
+            const pw = document.getElementById('fb-password')?.value || '';
+            setFbAuthError('');
+            if (!email || pw.length < 6) { setFbAuthError('Bitte E-Mail und ein Passwort (min. 6 Zeichen) eingeben.'); return; }
+            try {
+                await createUserWithEmailAndPassword(fbAuth, email, pw);
+                showToast('Account erstellt & verbunden!', 'success');
+                await window.fbPushState(true);
+                closeAuthModal();
+            } catch (err) {
+                const msg = mapFbAuthError(err);
+                setFbAuthError(msg);
+                showToast(msg, 'error');
+            }
         };
 
         window.importBackupJSON = function (file) {
@@ -5820,7 +6066,15 @@
             const reader = new FileReader();
             reader.onload = () => {
                 try {
-                    applyLoadedState(JSON.parse(reader.result));
+                    const parsed = JSON.parse(reader.result);
+                    applyLoadedState(parsed);
+                    if (Array.isArray(parsed.btSessions)) {
+                        btSessions = parsed.btSessions;
+                        btSaveSessions();
+                    }
+                    lastBackupTs = Date.now();
+                    try { localStorage.setItem(BACKUP_TS_KEY, String(lastBackupTs)); } catch (err) {}
+                    updateBackupCountdownUI();
                     scheduleSave();
                     updateSidebarStats();
                     setView('dashboard');
@@ -8764,6 +9018,7 @@
                 econUsingSaved = true;
             }
             setView('dashboard');
+            updateBackupCountdownUI();
             if (econSyncUrl) {
                 syncEconomicsFromUrl(true);
             }
@@ -8774,9 +9029,214 @@
                 updateEconCountdown();
                 updateEconClock();
                 updateAllEventTimers();
+                updateBackupCountdownUI();
             }, 1000);
         }
         boot();
+    </script>
+
+    <!-- ==================== FIREBASE CLOUD SYNC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            setPersistence,
+            browserLocalPersistence,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAiZfk2hqBNoLhSH7pZ7KA0ylhBwCEdVYE",
+            authDomain: "tomsedge-sync.firebaseapp.com",
+            projectId: "tomsedge-sync",
+            storageBucket: "tomsedge-sync.firebasestorage.app",
+            messagingSenderId: "805085947330",
+            appId: "1:805085947330:web:4ea231db5753028942625b"
+        };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const fbAuth = getAuth(fbApp);
+        setPersistence(fbAuth, browserLocalPersistence).catch(() => {});
+        const fbDb = getFirestore(fbApp);
+        let fbUser = null;
+        let fbPushTimer = null;
+
+        function updateFbUI() {
+            const outBox = document.getElementById('fb-auth-logged-out');
+            const inBox = document.getElementById('fb-auth-logged-in');
+            const emailEl = document.getElementById('fb-user-email');
+            const badge = document.getElementById('fb-sync-badge');
+            const tbBtn = document.getElementById('topbar-auth-btn');
+            const tbDot = document.getElementById('topbar-auth-dot');
+            const tbLbl = document.getElementById('topbar-auth-label');
+            if (fbUser) {
+                outBox?.classList.add('hidden');
+                inBox?.classList.remove('hidden');
+                if (emailEl) emailEl.textContent = fbUser.email || fbUser.uid;
+                if (badge) {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-extrabold text-emerald-300';
+                    badge.textContent = 'Verbunden · Auto-Sync aktiv';
+                }
+                if (tbDot) tbDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (tbLbl) tbLbl.textContent = fbUser.email ? fbUser.email.split('@')[0] : 'Sync aktiv';
+                if (tbBtn) tbBtn.title = `Verbunden als ${fbUser.email || fbUser.uid}`;
+            } else {
+                outBox?.classList.remove('hidden');
+                inBox?.classList.add('hidden');
+                if (badge) {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-tv-bg border border-tv-border text-[10px] font-bold text-txt-muted';
+                    badge.textContent = 'Nicht verbunden';
+                }
+                if (tbDot) tbDot.className = 'w-2 h-2 rounded-full bg-txt-muted';
+                if (tbLbl) tbLbl.textContent = 'Anmelden';
+                if (tbBtn) tbBtn.title = 'Für Cloud-Sync anmelden oder registrieren';
+            }
+        }
+
+        function buildSyncPayload() {
+            const rawState = localStorage.getItem(LOCAL_STORAGE_KEY);
+            const rawBt = localStorage.getItem('tomedge_bt_sessions_v1');
+            return {
+                stateJson: rawState || '{}',
+                btSessionsJson: rawBt || '[]',
+                updatedAt: new Date().toISOString()
+            };
+        }
+
+        window.fbPushState = async function (silent = false) {
+            if (!fbUser) return;
+            try {
+                await setDoc(doc(fbDb, 'users', fbUser.uid, 'tomsedge', 'main'), buildSyncPayload());
+                if (!silent) showToast('Daten in die Cloud synchronisiert!', 'success');
+            } catch (err) {
+                if (!silent) showToast('Cloud-Upload fehlgeschlagen: ' + (err.message || err), 'error');
+            }
+        };
+
+        window.fbPullState = async function (silent = false) {
+            if (!fbUser) return;
+            try {
+                const snap = await getDoc(doc(fbDb, 'users', fbUser.uid, 'tomsedge', 'main'));
+                if (!snap.exists()) {
+                    if (!silent) showToast('Noch kein Cloud-Stand vorhanden – lade aktuellen Stand hoch.', 'info');
+                    await window.fbPushState(true);
+                    return;
+                }
+                const data = snap.data();
+                if (data.stateJson) {
+                    localStorage.setItem(LOCAL_STORAGE_KEY, data.stateJson);
+                    applyLoadedState(JSON.parse(data.stateJson));
+                }
+                if (data.btSessionsJson) {
+                    localStorage.setItem('tomedge_bt_sessions_v1', data.btSessionsJson);
+                    btSessions = JSON.parse(data.btSessionsJson) || [];
+                }
+                updateSidebarStats();
+                if (typeof setView === 'function') setView(currentView || 'dashboard');
+                if (!silent) showToast('Daten aus der Cloud geladen!', 'success');
+            } catch (err) {
+                if (!silent) showToast('Cloud-Download fehlgeschlagen: ' + (err.message || err), 'error');
+            }
+        };
+
+        window.fbLogin = async function () {
+            const email = (document.getElementById('fb-email')?.value || '').trim();
+            const pw = document.getElementById('fb-password')?.value || '';
+            const errEl = document.getElementById('fb-auth-error');
+            const showErr = (msg) => {
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+                showToast(msg, 'error');
+            };
+            if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+            const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            if (!email || !emailValid) { showErr('Bitte gib eine gültige E-Mail-Adresse ein.'); return; }
+            if (!pw || pw.length < 6) { showErr('Passwort muss mindestens 6 Zeichen lang sein.'); return; }
+            try {
+                await signInWithEmailAndPassword(fbAuth, email, pw);
+                showToast('Erfolgreich eingeloggt!', 'success');
+                closeAuthModal();
+            } catch (err) {
+                const code = err?.code || '';
+                let msg = 'Login fehlgeschlagen: ' + (err?.message || err);
+                if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                    msg = 'E-Mail oder Passwort ist falsch. Bitte überprüfe deine Eingaben.';
+                } else if (code === 'auth/invalid-email') {
+                    msg = 'Bitte gib eine gültige E-Mail-Adresse ein.';
+                } else if (code === 'auth/too-many-requests') {
+                    msg = 'Zu viele Fehlversuche. Bitte warte kurz und versuche es erneut.';
+                }
+                showErr(msg);
+            }
+        };
+
+        window.fbRegister = async function () {
+            const email = (document.getElementById('fb-email')?.value || '').trim();
+            const pw = document.getElementById('fb-password')?.value || '';
+            const errEl = document.getElementById('fb-auth-error');
+            const showErr = (msg) => {
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+                showToast(msg, 'error');
+            };
+            if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+            const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            if (!email || !emailValid) { showErr('Bitte gib eine gültige E-Mail-Adresse ein.'); return; }
+            if (pw.length < 6) { showErr('Passwort muss mindestens 6 Zeichen lang sein.'); return; }
+            try {
+                await createUserWithEmailAndPassword(fbAuth, email, pw);
+                showToast('Account erstellt & verbunden!', 'success');
+                await window.fbPushState(true);
+                closeAuthModal();
+            } catch (err) {
+                const code = err?.code || '';
+                let msg = 'Registrierung fehlgeschlagen: ' + (err?.message || err);
+                if (code === 'auth/email-already-in-use') {
+                    msg = 'Diese E-Mail ist bereits registriert. Bitte einloggen.';
+                } else if (code === 'auth/invalid-email') {
+                    msg = 'Bitte gib eine gültige E-Mail-Adresse ein.';
+                } else if (code === 'auth/weak-password') {
+                    msg = 'Das Passwort muss mindestens 6 Zeichen lang sein.';
+                }
+                showErr(msg);
+            }
+        };
+
+        window.fbLogout = async function () {
+            await signOut(fbAuth);
+            showToast('Aus der Cloud ausgeloggt.', 'info');
+        };
+
+        onAuthStateChanged(fbAuth, async (user) => {
+            fbUser = user || null;
+            updateFbUI();
+            if (fbUser) {
+                await window.fbPullState(true);
+            }
+        });
+
+        // Auto-Sync bei jeder Änderung (debounced 2s)
+        const origScheduleSave = window.scheduleSave;
+        window.scheduleSave = function () {
+            if (typeof origScheduleSave === 'function') origScheduleSave();
+            if (fbUser) {
+                clearTimeout(fbPushTimer);
+                fbPushTimer = setTimeout(() => window.fbPushState(true), 2000);
+            }
+        };
     </script>
 </body>
 </html>
