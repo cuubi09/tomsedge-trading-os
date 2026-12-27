@@ -1442,22 +1442,18 @@
                         </button>
                         <div id="econ-briefing-summary-body" class="hidden px-4 pb-4 pt-1 border-t border-tv-border/60 text-xs text-txt-secondary leading-relaxed whitespace-pre-line"></div>
                     </div>
-                    <!-- 2. Top 3 Divergenz-Paare + Pair-Bias Matrix -->
+                    <!-- 2. Alle Paare nach Divergenz-Stärke sortiert (#1 bis Ende) -->
                     <div class="bg-tv-card border border-tv-border rounded-2xl p-4 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-sm font-extrabold text-white">Top 5 Divergenz-Paare (Stärkste vs. Schwächste)</h3>
-                            <span class="text-[10px] font-bold text-txt-muted">Automatisch aus deiner Währungs-Scorecard berechnet</span>
+                            <h3 class="text-sm font-extrabold text-white">Pair-Bias Ranking (Stärkste vs. Schwächste)</h3>
+                            <span class="text-[10px] font-bold text-txt-muted">Alle Watchlist-Paare sortiert nach Divergenz-Score</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold pt-0.5">
-                            <span class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/35 text-rose-300">0–±1: Finger weg (Neutral)</span>
-                            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-300">±2–±4: Nur A+-Chart</span>
-                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">ab ±5: Klarer Fokus</span>
+                            <span class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/35 text-rose-300">0–±2: Finger weg (Neutral)</span>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-300">±3–±5: Nur A+-Chart</span>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">ab ±6: Klarer Fokus</span>
                         </div>
-                        <div id="econ-top-divergences" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
-                    </div>
-                    <div class="bg-tv-card border border-tv-border rounded-2xl p-4 space-y-3">
-                        <h3 class="text-sm font-extrabold text-white">Pair-Bias Matrix</h3>
-                        <div id="econ-pair-matrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+                        <div id="econ-top-divergences" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
                     </div>
                     <!-- 3. Zentralbank-Fahrplan (kompakt) -->
                     <div class="bg-tv-card border border-tv-border rounded-2xl p-4 space-y-3">
@@ -6113,38 +6109,37 @@
                 if (sumWeek) sumWeek.textContent = econData.weekLabel || '';
             }
 
-            // Idee 1: Top 3 Divergenz-Paare berechnen & rendern
+            // Alle Watchlist-Paare nach Divergenz-Stärke sortieren & als ein Ranking (#1 .. #N) rendern
             const topDivEl = document.getElementById('econ-top-divergences');
             if (topDivEl) {
-                const pairScores = ALL_ASSETS.filter(p => /^[A-Z]{6}$/.test(p) && curMap[p.slice(0,3)] && curMap[p.slice(3,6)]).map(pair => {
-                    const c1 = pair.slice(0, 3), c2 = pair.slice(3, 6);
-                    const diff = (Number(curMap[c1]?.score) || 0) - (Number(curMap[c2]?.score) || 0);
-                    return { pair, c1, c2, diff, abs: Math.abs(diff) };
-                }).sort((a, b) => b.abs - a.abs).slice(0, 5);
+                const pairList = (Array.isArray(ALL_ASSETS) && ALL_ASSETS.length ? ALL_ASSETS : DEFAULT_ASSETS);
+                const pairScores = pairList.map(pair => {
+                    const isUsdInverse = (pair === 'XAUUSD' || pair === 'NAS100');
+                    const diff = isUsdInverse
+                        ? -(Number(curMap.USD?.score) || 0)
+                        : ((Number(curMap[pair.slice(0, 3)]?.score) || 0) - (Number(curMap[pair.slice(3, 6)]?.score) || 0));
+                    return { pair, diff, abs: Math.abs(diff) };
+                }).sort((a, b) => (b.abs - a.abs) || (b.diff - a.diff) || a.pair.localeCompare(b.pair));
+
                 topDivEl.innerHTML = pairScores.length ? pairScores.map((p, idx) => {
-                    const isBull = p.diff >= 0;
-                    const cls = p.abs === 0
-                        ? 'border-tv-border bg-tv-bg text-txt-secondary'
-                        : (isBull ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-rose-500/40 bg-rose-500/10 text-rose-300');
-                    const biasTxt = p.abs === 0 ? 'Neutral' : (isBull ? 'LONG-Bias' : 'SHORT-Bias');
-                    const windBadge = p.abs === 0
-                        ? '<span class="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-bold text-txt-secondary">Ausgeglichen</span>'
-                        : `<span class="px-1.5 py-0.5 rounded ${isBull ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'} text-[9px] font-bold">Rückenwind</span>`;
+                    const isBull = p.diff >= 3;
+                    const cls = p.abs <= 2
+                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                        : (p.abs >= 6 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/40 bg-amber-500/10 text-amber-300');
+                    const biasTxt = p.abs <= 2 ? 'Neutral' : (isBull ? 'LONG-Bias' : 'SHORT-Bias');
+                    const biasColorCls = p.abs <= 2 ? 'text-txt-secondary' : (isBull ? 'text-emerald-400' : 'text-rose-400');
                     return `<div class="p-3 rounded-xl border ${cls} flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="text-[10px] font-black opacity-75">#${idx + 1}</span>
+                            <span class="text-[10px] font-black opacity-75 shrink-0">#${idx + 1}</span>
                             ${dualFlag(p.pair, 18)}
                             <div class="min-w-0 space-y-0.5">
-                                <div class="text-xs font-extrabold text-white">${p.pair}</div>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[10px] font-bold opacity-90">${biasTxt}</span>
-                                    ${windBadge}
-                                </div>
+                                <div class="text-xs font-extrabold text-white truncate">${escHtml(p.pair)}</div>
+                                <div class="text-[10px] font-bold ${biasColorCls}">${biasTxt}</div>
                             </div>
                         </div>
-                        <span class="px-2 py-0.5 rounded-lg bg-tv-card border border-white/10 text-xs font-black tabular-nums">${p.diff > 0 ? '+' : ''}${p.diff}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-tv-card border border-white/10 text-xs font-black tabular-nums shrink-0">${p.diff > 0 ? '+' : ''}${p.diff}</span>
                     </div>`;
-                }).join('') : '<div class="col-span-full text-txt-muted text-center py-2">Passe die Regler unten an, um Divergenzen zu berechnen.</div>';
+                }).join('') : '<div class="col-span-full text-txt-muted text-center py-2">Passe die Regler an, um Divergenzen zu berechnen.</div>';
             }
 
             // Idee 1 & 3: Währungs-Karten mit 4 Scorecard-Reglern + Yield/COT Tracker
@@ -6279,33 +6274,9 @@
                 </table>`;
             }
 
-            // Pair-Bias Matrix live befüllen (Fix für leere Box)
+            // Pair-Bias Matrix wurde in das sortierte Pair-Bias Ranking (#1 .. #N) oben integriert
             const pmEl = document.getElementById('econ-pair-matrix');
-            if (pmEl) {
-                const pairList = (Array.isArray(ALL_ASSETS) && ALL_ASSETS.length ? ALL_ASSETS : DEFAULT_ASSETS);
-                pmEl.innerHTML = pairList.map(pair => {
-                    const isUsdInverse = (pair === 'XAUUSD' || pair === 'NAS100');
-                    const diff = isUsdInverse
-                        ? -(Number(curMap.USD?.score) || 0)
-                        : ((Number(curMap[pair.slice(0, 3)]?.score) || 0) - (Number(curMap[pair.slice(3, 6)]?.score) || 0));
-                    const isBull = diff >= 2;
-                    const isBear = diff <= -2;
-                    const cardCls = isBull
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                        : (isBear ? 'border-rose-500/40 bg-rose-500/10 text-rose-300' : 'border-tv-border bg-tv-bg text-txt-secondary');
-                    const lbl = isBull ? 'Bullish (LONG)' : (isBear ? 'Bearish (SHORT)' : 'Neutral');
-                    return `<div class="p-3 rounded-xl border ${cardCls} flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            ${dualFlag(pair, 16)}
-                            <div class="min-w-0">
-                                <div class="text-xs font-extrabold text-white truncate">${escHtml(pair)}</div>
-                                <div class="text-[10px] font-bold opacity-90">${lbl}</div>
-                            </div>
-                        </div>
-                        <span class="px-2 py-0.5 rounded-lg bg-tv-card border border-white/10 text-xs font-black tabular-nums">${diff > 0 ? '+' : ''}${diff}</span>
-                    </div>`;
-                }).join('');
-            }
+            if (pmEl) pmEl.innerHTML = '';
         }
 
         // Normalisiert hochgeladene Economics-JSON-Dateien (auch wenn events fehlt oder riskSentiment Klammern enthält)
@@ -6337,16 +6308,24 @@
             return out;
         }
 
-        // Extrahiert das erste gültige JSON-Objekt aus reinem JSON oder Markdown-Antworten
+        // Extrahiert das letzte gültige JSON-Objekt aus reinem JSON oder Audit-First Markdown-Antworten
         function extractJsonObjectFromText(rawText) {
             const txt = String(rawText || '').trim();
             if (!txt) throw new Error('Leere Eingabe');
             try {
                 return JSON.parse(txt);
             } catch (e) {}
-            const fenced = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
-            if (fenced && fenced[1]) {
-                return JSON.parse(fenced[1].trim());
+            const fenceRe = /\x60\x60\x60(?:json)?\s*([\s\S]*?)\x60\x60\x60/gi;
+            const blocks = [];
+            let m;
+            while ((m = fenceRe.exec(txt)) !== null) {
+                if (m[1]) blocks.push(m[1].trim());
+            }
+            for (let i = blocks.length - 1; i >= 0; i--) {
+                try {
+                    const obj = JSON.parse(blocks[i]);
+                    if (obj && typeof obj === 'object') return obj;
+                } catch (e) {}
             }
             const firstBrace = txt.indexOf('{');
             const lastBrace = txt.lastIndexOf('}');
@@ -6438,7 +6417,10 @@
                 const raw = await res.text();
                 const parsed = normalizeEconPayload(extractJsonObjectFromText(raw));
                 if (!parsed || !Array.isArray(parsed.events)) throw new Error('Ungültiges Format');
-                const summary = extractBriefingSummaryFromText(raw) || parsed.briefingSummary || econData.briefingSummary || '';
+                const summary = (parsed.briefingSummary && String(parsed.briefingSummary).trim())
+                    || extractBriefingSummaryFromText(raw)
+                    || econData.briefingSummary
+                    || '';
                 econData = {
                     ...JSON.parse(JSON.stringify(DEFAULT_ECONOMICS_DATA)),
                     ...parsed,
@@ -6480,21 +6462,116 @@
             endSunDate.setDate(endSunDate.getDate() + 7);
 
             const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const toDayMonth = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const getIsoWeek = (d) => {
+                const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+                const dayNum = tmp.getUTCDay() || 7;
+                tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+                const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+                return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+            };
             const startSun = toIso(baseSun);
             const endSun = toIso(endSunDate);
+            const kwNum = getIsoWeek(endSunDate);
+            const mShort = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+            const weekLabelHint = baseSun.getMonth() === endSunDate.getMonth()
+                ? `KW ${kwNum} · ${mShort[endSunDate.getMonth()]} ${endSunDate.getFullYear()}`
+                : (baseSun.getFullYear() === endSunDate.getFullYear()
+                    ? `KW ${kwNum} · ${mShort[baseSun.getMonth()]}/${mShort[endSunDate.getMonth()]} ${endSunDate.getFullYear()}`
+                    : `KW ${kwNum} · ${mShort[baseSun.getMonth()]}/${mShort[endSunDate.getMonth()]} ${baseSun.getFullYear()}/${String(endSunDate.getFullYear()).slice(-2)}`);
+            const fileNameHint = `${toDayMonth(baseSun)}-${toDayMonth(endSunDate)} KW ${kwNum} [KI-Name].json`;
             const tradedAssets = (Array.isArray(ALL_ASSETS) && ALL_ASSETS.length ? ALL_ASSETS : DEFAULT_ASSETS).join(', ');
             const tradedCcys = [...new Set((Array.isArray(ALL_ASSETS) && ALL_ASSETS.length ? ALL_ASSETS : DEFAULT_ASSETS).flatMap(a => getCurrenciesForAsset(a)))];
-            const ccyList = tradedCcys.length ? tradedCcys.join(', ') : 'USD, EUR, GBP, JPY, AUD, CHF, CAD, NZD';
+            const ccyList = tradedCcys.length ? tradedCcys.join(', ') : 'USD, EUR, GBP, JPY, AUD, CHF, CAD';
 
             const prompt = [
-                `Erstelle ein vollständiges Wochen-FX-Makro-JSON (OHNE Wirtschaftskalender-Events) für den Zeitraum ${startSun} bis ${endSun} (KW / Monat im weekLabel; Modus: ${inNextWeekWindow ? 'Wochenstart/Nachholfenster Sa 07:00 - Mo 20:00' : 'Laufende Woche'}).`,
-                `1. BANK-REPORTS & KONSENS (PFLICHT): Prüfe aktuelle FX-Research-Berichte von Goldman Sachs, JPMorgan, ING Think und Morgan Stanley für ALLE gehandelten Assets (${tradedAssets}) bzw. Währungen (${ccyList}). Nur öffentlich zugängliche, datierte Aussagen nutzen – sonst "Kein aktueller Konsens verfügbar" schreiben (keine erfundenen Konsense).`,
-                `2. ZENTRALBANK-FAHRPLAN & SCORECARD (PFLICHT):`,
-                `   - "scorecard": Ganzzahlen von -2 (sehr bearish) bis +2 (sehr bullish) für {policy, inflation, growth, yieldCot}, verankert am Markt-Pricing (eingepreiste Cuts/Hikes, 2Y-Yield-Differenz & Daten-Überraschungen, nicht nur nominaler Leitzins).`,
-                `   - "yieldTrend": STRIKT nur "UP", "FLAT" oder "DOWN".`,
-                `   - "cotTrend": STRIKT nur "Extrem Long", "Netto-Long", "Neutral", "Netto-Short" oder "Extrem Short".`,
-                `3. RISK-SENTIMENT (EXAKT TRENNEN): Setze "riskSentiment" STRIKT auf "RISK_ON", "NEUTRAL" oder "RISK_OFF" (kein Text in Klammern). Begründung (S&P 500, VIX, DXY, Gold, Öl) nur in "riskSentimentNote".`,
-                `4. XAUUSD & NAS100 + AUSGABEFORMAT: Liefere ein gültiges JSON-Objekt mit "weekLabel", "updatedAt", "riskSentiment", "riskSentimentNote", "briefingSummary" (3–5 Sätze: Risk-Sentiment, Top-5-Divergenzen, wichtigster Banken-Konsens sowie kurzer Hinweis zu XAUUSD/Real Yields und NAS100/Risikoappetit), "currencies" (${ccyList} mit "bank", "stance", "rate", "scorecard", "yieldTrend", "cotTrend", "bankNote") und "events": [].`
+                `ROLLE: Du bist ein institutioneller FX-Makro-Analyst. Genauigkeit geht vor Vollständigkeit: Eine offene Lücke ist in Ordnung, eine geschätzte oder erfundene Zahl nicht.`,
+                ``,
+                `=== ZEITRAUM & DATEI ===`,
+                `Zeitraum: ${startSun} bis ${endSun} (Modus: ${inNextWeekWindow ? 'Wochenstart/Nachholfenster Sa 07:00 – Mo 20:00' : 'Laufende Woche'}, Europe/Berlin)`,
+                `weekLabel: "${weekLabelHint}"`,
+                `Dateiname (falls als herunterladbare Datei): exakt "${fileNameHint}" ([KI-Name] durch deinen eigenen Namen ersetzen, z. B. ChatGPT, Gemini oder Claude).`,
+                `WICHTIG: Keine Wirtschaftskalender-Events ausgeben (kein "events"-Feld).`,
+                ``,
+                `=== 1. DATEN-, RECHERCHE- & ANTI-ABKÜRZUNGSREGELN (PFLICHT) ===`,
+                `- Live-Websuche ist Pflicht. Hast du keinen Webzugriff, erstelle KEIN JSON, sondern melde mir das sofort.`,
+                `- Jede Zahl, jedes Datum und jede Bankmeinung muss aus einer jetzt abgerufenen Quelle stammen – niemals aus dem Trainingsgedächtnis.`,
+                `- Recherchiere strukturiert in 5 Themen-Blöcken (1. Cross-Assets/Risk, 2. Notenbanken/Leitzinsen/Guidance, 3. Inflation/PMI/Konjunktur, 4. 2Y-Yields & CFTC-COT, 5. Banken-Konsens). Niemals bei den letzten Währungen abkürzen oder raten.`,
+                `- Bevorzugte Quellen: Notenbanken (Zinsen/Sitzungen/Reden), CFTC (Legacy COT, Non-Commercials), Statistikämter (Inflation/PMI/BIP), FRED/Notenbanken/etablierte Finanzportale (2Y-Yields, VIX, DXY, S&P 500, 10J-US-TIPS, Rohstoffe). Bei Widerspruch gilt die Primärquelle. Niemals URLs erfinden.`,
+                `- Trenne im Protokoll immer Bezugszeitraum (z. B. "Nov 2026") und Veröffentlichungsdatum (Feiertage können Releases verschieben).`,
+                `- Nicht belegbare Werte: Score-Teil = 0, yieldTrend = "FLAT", cotTrend = "Neutral", und "bankNote" beginnt mit "UNGEPRÜFT: <Felder>. " (dieser Prefix zählt NICHT gegen das Satzlimit).`,
+                ``,
+                `=== 2. BANKEN-KONSENS (PAYWALL-REALISTISCH) ===`,
+                `Prüfe aktuelle Einschätzungen von Goldman Sachs, JPMorgan, ING Think und Morgan Stanley für meine Watchlist (${tradedAssets}) bzw. Währungen (${ccyList}).`,
+                `- Nur öffentliche, datierte Aussagen (direkt z. B. ING Think oder seriöse Sekundärquellen wie Reuters, FXStreet, Forexlive, Newsquawk, die die Bank konkret zitieren).`,
+                `- Max. 14 Tage alt (Ausnahme: klar gekennzeichnete Quartals-/Jahresausblicke bis max. 45 Tage).`,
+                `- "Konsens" nur bei mind. 2 verschiedenen Banken mit gleicher Richtung und vergleichbarem Horizont; sonst klar als Einzelmeinung benennen. Ohne Fund: "Kein aktueller Konsens verfügbar".`,
+                ``,
+                `=== 3. KALIBRIERTE SCORECARD (-2 bis +2, positiv = bullish für die Währung) ===`,
+                `Jeder der 4 Faktoren besteht aus Teil A + Teil B (je -1, 0 oder +1 -> Ganzzahl von -2 bis +2):`,
+                `- policy:    A = eingepreister 12M-Zinspfad (≥ +25 bp +1 / dazwischen 0 / ≤ -25 bp -1) | B = Zentralbank-Tonfall / Forward-Guidance-Shift der letzten 2 Wochen aus Reden, Minutes oder Pressekonferenzen (klar hawkisher +1 / unverändert 0 / klar dovisher -1; vermeidet Doppelzählung mit 2Y-Yields)`,
+                `- inflation: A = Referenz-Kerninflation vs. Notenbank-Ziel (darüber +1 / im Zielband bzw. ±0,25 Pp. 0 / darunter -1) | B = letzter Release vs. Konsens (höher +1 / im Rahmen 0 / tiefer -1)`,
+                `- growth:    A = Referenz-PMI (>50,5 +1 / 49,5–50,5 0 / <49,5 -1; Flash vor Final nur wenn neuer) | B = jüngste Konjunktur-/Arbeitsmarktdaten vs. Konsens (überwiegend positiv +1 / gemischt 0 / negativ -1)`,
+                `- yieldCot:  A = yieldTrend ("UP" +1 / "FLAT" 0 / "DOWN" -1) | B = cotTrend ("Netto-Long" +1 / "Netto-Short" -1 / "Neutral", "Extrem Long" und "Extrem Short" = 0 wegen Crowding-/Umkehrrisiko)`,
+                ``,
+                `Feste Referenz-Indikatoren je Währung (für Wochen-Konsistenz):`,
+                `- USD: Core PCE YoY (Ziel 2,0 %) | ISM Services PMI (ersatzweise S&P Global Composite)`,
+                `- EUR: Leitzins = Einlagenfazilität (Deposit Rate) | Eurozone Core HICP YoY (Ziel 2,0 %) | S&P Global Composite PMI`,
+                `- GBP: UK Core CPI YoY (Ziel 2,0 %) | S&P Global Composite PMI`,
+                `- JPY: National Core CPI ex-Fresh Food YoY (Ziel 2,0 %) | S&P Global Japan Composite PMI (früher au Jibun Bank)`,
+                `- AUD: Trimmed Mean CPI YoY (Zielband 2,0–3,0 %: >3,0 % = +1, 2,0–3,0 % = 0, <2,0 % = -1) | S&P Global Composite PMI`,
+                `- CHF: CPI YoY (Zielband 0,0–2,0 %: >2,0 % = +1, 0,5–2,0 % = 0, <0,5 % = -1) | procure.ch Manufacturing PMI`,
+                `- CAD: Mittelwert aus CPI-Trim & CPI-Median YoY (Ziel 2,0 %: >2,25 % = +1, 1,75–2,25 % = 0, <1,75 % = -1) | S&P Global Composite PMI (ersatzweise Manufacturing)`,
+                ``,
+                `Zusatzregeln:`,
+                `- yieldTrend: STRIKT nur "UP", "FLAT" oder "DOWN" (2Y-Staatsanleihenrendite über ~10 Handelstage: > +10 bp = "UP", < -10 bp = "DOWN", sonst "FLAT").`,
+                `- cotTrend: STRIKT nur "Extrem Long", "Netto-Long", "Neutral", "Netto-Short" oder "Extrem Short" (letzter CFTC-COT-Stand Legacy Non-Commercials; USD = ICE DXY Future; Long im CHF-/JPY-/CAD-Future = Long dieser Währung; Neutral-Zone: Betrag < 5 % des Open Interest bzw. < 5.000 Kontrakte = "Neutral"; "Extrem ..." nur bei klar belegter Mehrjahres-Extrempositionierung bzw. äußere 10 % der letzten 3 Jahre).`,
+                `- stance: STRIKT nur "Hawkish" (Zinserhöhungen/klar restriktiv), "Neutral-Hawkish" (Pause mit Aufwärtsrisiko), "Neutral" (datenabhängig/ausgeglichen), "Neutral-Dovish" (Pause mit Senkungsneigung) oder "Dovish" (Senkungszyklus/sehr niedriges Zinsniveau). Richtung schlägt Niveau (z. B. BoJ bei niedrigem Zins im Erhöhungszyklus ≠ "Dovish").`,
+                ``,
+                `=== 4. DIVERGENZEN & EXAKTER TIE-BREAKER (1:1 WIE IN TOMSEDGE) ===`,
+                `- Währungs-Score = Summe der 4 Scorecard-Werte (-8 bis +8).`,
+                `- FX-Paar-Score = Score Basiswährung minus Score Quotierungswährung (-16 bis +16).`,
+                `- Sonderfall XAUUSD & NAS100 = negativer USD-Score (-USD, Skala -8 bis +8).`,
+                `- Sortiere alle 13 Assets (${tradedAssets}) deterministisch nach: (1) Betrag |Score| absteigend -> (2) Score absteigend (z. B. +6 vor -6) -> (3) Alphabetisch A–Z. Ampel: 0–±2 Neutral, ±3–±5 A+-Chart, ab ±6 Klarer Fokus. Alle Scores mit Vorzeichen (+6 / -4 / 0) angeben. Die Top-5 in "briefingSummary" MÜSSEN exakt Platz #1 bis #5 dieser Sortierung sein.`,
+                ``,
+                `=== 5. RISK-SENTIMENT ===`,
+                `- Setze "riskSentiment" STRIKT auf genau einen Wert (kein Text in Klammern):`,
+                `  "RISK_OFF": VIX ≥ 22 oder S&P 500 mind. -2 % in 5 Handelstagen.`,
+                `  "RISK_ON":  VIX ≤ 17 und S&P 500 in 5 Handelstagen nicht im Minus.`,
+                `  Sonst "NEUTRAL".`,
+                `- "riskSentimentNote": Aktuelle Stände mit Datum für S&P 500, VIX, DXY, Gold (XAU), Rohöl (WTI/Brent) + Sonderfaktoren (Feiertage, dünne Liquidität, Monats-/Quartalsende-Rebalancing).`,
+                ``,
+                `=== 6. TEXTE ===`,
+                `- "briefingSummary" (genau 5 prägnante Sätze): (1) Risk-Sentiment & Liquidität, (2) Top-5-Divergenzen (#1 bis #5 mit exaktem Vorzeichen-Score aus Abschnitt 4), (3) wichtigster datierter Banken-Konsens, (4) XAUUSD vs. 10J-US-Realrenditen (TIPS) & USD (kurz benennen, ob sie den -USD-Score bestätigen oder widersprechen), (5) NAS100 vs. Zinserwartungen & Risikoappetit (kurz benennen, ob sie den -USD-Score bestätigen oder widersprechen).`,
+                `- "bankNote" (2–3 Sätze pro Währung; ein eventuelles "UNGEPRÜFT: ... "-Prefix zählt nicht mit): nächste Notenbanksitzung + Markterwartung, datierter Banken-Konsens/Einzelmeinung und Haupttreiber. Bei AUD zwingend Kupfer/Eisenerz, bei CAD zwingend Rohöl (Crude Oil) berücksichtigen.`,
+                ``,
+                `=== 7. EXAKTES JSON-SCHEMA (KEINE ZUSÄTZLICHEN FELDER, KEIN MARKDOWN IN STRINGS) ===`,
+                `{`,
+                `  "weekLabel": "${weekLabelHint}",`,
+                `  "updatedAt": "<TT.MM.JJJJ · HH:MM, Europe/Berlin>",`,
+                `  "riskSentiment": "<RISK_ON | NEUTRAL | RISK_OFF>",`,
+                `  "riskSentimentNote": "<Text>",`,
+                `  "briefingSummary": "<Text>",`,
+                `  "currencies": {`,
+                `    "EUR": {`,
+                `      "bank": "<Notenbank>",`,
+                `      "stance": "<Hawkish | Neutral-Hawkish | Neutral | Neutral-Dovish | Dovish>",`,
+                `      "rate": "<aktueller Leitzins in % mit Dezimalpunkt, Fed als Spanne mit Gedankenstrich>",`,
+                `      "scorecard": { "policy": 0, "inflation": 0, "growth": 0, "yieldCot": 0 },`,
+                `      "yieldTrend": "<UP | FLAT | DOWN>",`,
+                `      "cotTrend": "<Extrem Long | Netto-Long | Neutral | Netto-Short | Extrem Short>",`,
+                `      "bankNote": "<Text>"`,
+                `    }`,
+                `  }`,
+                `}`,
+                `Fülle "currencies" exakt für diese Währungen: ${ccyList}. Alle Platzhalter in spitzen Klammern und Nullen durch die recherchierten Werte ersetzen.`,
+                ``,
+                `=== 8. AUDIT-FIRST ABLAUF & AUSGABE-REIHENFOLGE (PFLICHT) ===`,
+                `Arbeite strikt in dieser Reihenfolge, damit erst alle Zahlen stehen und danach fehlerfrei ins JSON übertragen werden:`,
+                `1) ZUERST im Chat (NICHT im JSON):`,
+                `   a) Kompakte Prüf- & Rohdatentabelle (Währung | Kennzahl | Wert | Bezugszeitraum | Veröffentlichungsdatum | Quelle/Link) + Liste eventuell ungeprüfter Felder.`,
+                `   b) Offene Rechenschritte: je Währung (Teil A + Teil B -> Summe) sowie das komplette Ranking #1 bis #13 aller Watchlist-Assets nach Abschnitt 4.`,
+                `2) DANACH ALS LETZTES: Das gültige JSON als exakte 1:1-Übertragung aus Schritt 1 (als herunterladbare Datei "${fileNameHint}" oder im abschließenden JSON-Codeblock). Prüfe vor der Ausgabe JSON-Syntax, erlaubte Werte und Rechenübereinstimmung.`
             ].join('\n');
 
             try {
@@ -6518,7 +6595,9 @@
                 const rawInput = document.getElementById('econ-update-json-input')?.value || '';
                 const parsed = normalizeEconPayload(extractJsonObjectFromText(rawInput));
                 if (!parsed || !Array.isArray(parsed.events)) throw new Error('events fehlt');
-                const extractedSummary = extractBriefingSummaryFromText(rawInput) || parsed.briefingSummary || '';
+                const extractedSummary = (parsed.briefingSummary && String(parsed.briefingSummary).trim())
+                    || extractBriefingSummaryFromText(rawInput)
+                    || '';
                 econData = {
                     ...JSON.parse(JSON.stringify(DEFAULT_ECONOMICS_DATA)),
                     ...parsed,
@@ -6544,7 +6623,14 @@
                 const dzSub = document.getElementById('econ-dropzone-sub');
                 if (dzTitle) dzTitle.textContent = `✓ ${file.name}`;
                 if (dzSub) dzSub.textContent = 'Datei bereit – jetzt auf „JSON übernehmen“ klicken';
-                const summary = extractBriefingSummaryFromText(raw);
+                let summary = '';
+                try {
+                    const previewParsed = extractJsonObjectFromText(raw);
+                    if (previewParsed && typeof previewParsed.briefingSummary === 'string' && previewParsed.briefingSummary.trim()) {
+                        summary = previewParsed.briefingSummary.trim();
+                    }
+                } catch (err) {}
+                if (!summary) summary = extractBriefingSummaryFromText(raw);
                 const wrap = document.getElementById('econ-modal-briefing-wrap');
                 const txtEl = document.getElementById('econ-modal-briefing-text');
                 if (wrap && txtEl) {
